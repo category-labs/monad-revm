@@ -16,6 +16,8 @@ Notable changes beginning with `monad-revm` 0.5.0 are documented in this file.
 
 ### Fixed
 
+- Advance the sender nonce for a top-level CREATE whose value exceeds the sender balance, matching
+  the C++ client.
 - Accept zero-value staking delegations for any validator ID without accessing staking state.
 - Emit staking delegation events before validator status changes for delegation,
   validator registration, and reward compounding.

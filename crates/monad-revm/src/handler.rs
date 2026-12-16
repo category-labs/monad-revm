@@ -89,8 +89,12 @@ where
         new_balance = new_balance.max(tx.value());
     }
 
+    // REVM advances a CREATE nonce during frame initialization, after its balance check. A
+    // top-level CREATE whose value exceeds the post-fee balance fails that check first, but
+    // Monad still consumes the sender nonce.
+    let unfunded_create = tx.kind().is_create() && new_balance < tx.value();
     caller.set_balance(new_balance);
-    if tx.kind().is_call() {
+    if tx.kind().is_call() || unfunded_create {
         caller.bump_nonce();
     }
     Ok(())
