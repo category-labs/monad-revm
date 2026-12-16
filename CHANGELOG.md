@@ -35,6 +35,8 @@ Notable changes beginning with `monad-revm` 0.5.0 are documented in this file.
   frame and inspectors observe rolled-back execution state.
 - Match staking input consumption with the execution client, rejecting trailing bytes while
   preserving permissive fixed-value decoding and sequential validator-registration tails.
+- Match the execution client's staking precompile output: the non-payable error now reads
+  `value is nonzero`, and an out-of-gas result returns empty output.
 
 ### Changed
 

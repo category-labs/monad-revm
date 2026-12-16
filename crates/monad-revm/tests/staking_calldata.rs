@@ -203,7 +203,7 @@ fn parameterless_getters_ignore_argument_bytes(
 
         let (nonpayable, accesses) =
             run(route, true, &extra, GAS_LIMIT, SYSTEM_ADDRESS, U256::from(1));
-        assert_revert(&nonpayable, "value non-zero");
+        assert_revert(&nonpayable, "value is nonzero");
         assert_eq!(accesses, 0);
     }
 }
@@ -330,7 +330,7 @@ fn payability_precedes_decoding(
     for gas_limit in [cost - 1, GAS_LIMIT] {
         let (result, accesses) =
             run(route, reader, &input, gas_limit, SYSTEM_ADDRESS, U256::from(1));
-        assert_revert(&result, "value non-zero");
+        assert_revert(&result, "value is nonzero");
         assert_eq!(accesses, 0);
     }
 }

@@ -1799,7 +1799,7 @@ pub const fn is_write_selector(selector: [u8; 4]) -> bool {
 /// Matches C++ `function_not_payable` which is called inside each non-payable method.
 fn function_not_payable(call_value: &U256) -> Result<(), PrecompileHalt> {
     if !call_value.is_zero() {
-        return Err(PrecompileHalt::Other("value non-zero".into()));
+        return Err(PrecompileHalt::Other("value is nonzero".into()));
     }
     Ok(())
 }
@@ -1897,6 +1897,7 @@ fn run_staking_write_inner<S: StakingStorage>(
             };
             if !ir.gas.record_regular_cost(gas_used) {
                 ir.result = InstructionResult::PrecompileOOG;
+                ir.output = Bytes::new();
             }
             Ok(ir)
         }
@@ -1911,7 +1912,12 @@ fn run_staking_write_inner<S: StakingStorage>(
                     InstructionResult::Revert
                 },
                 gas,
-                output: Bytes::copy_from_slice(e.to_string().as_bytes()),
+                // C++ returns no output when the precompile runs out of gas.
+                output: if e.is_oog() {
+                    Bytes::new()
+                } else {
+                    Bytes::copy_from_slice(e.to_string().as_bytes())
+                },
             })
         }
     }

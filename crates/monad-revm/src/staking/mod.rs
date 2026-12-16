@@ -178,6 +178,7 @@ fn run_staking_precompile_inner<CTX: ContextTr>(
             };
             if !interpreter_result.gas.record_regular_cost(gas_used) {
                 interpreter_result.result = InstructionResult::PrecompileOOG;
+                interpreter_result.output = Bytes::new();
             }
             Ok(Some(interpreter_result))
         }
@@ -192,7 +193,12 @@ fn run_staking_precompile_inner<CTX: ContextTr>(
                     InstructionResult::Revert
                 },
                 gas,
-                output: Bytes::copy_from_slice(e.to_string().as_bytes()),
+                // C++ returns no output when the precompile runs out of gas.
+                output: if e.is_oog() {
+                    Bytes::new()
+                } else {
+                    Bytes::copy_from_slice(e.to_string().as_bytes())
+                },
             }))
         }
     }
@@ -908,6 +914,7 @@ fn run_staking_with_reader_inner<R: StorageReader>(
             };
             if !interpreter_result.gas.record_regular_cost(gas_used) {
                 interpreter_result.result = InstructionResult::PrecompileOOG;
+                interpreter_result.output = Bytes::new();
             }
             Ok(interpreter_result)
         }
@@ -922,7 +929,12 @@ fn run_staking_with_reader_inner<R: StorageReader>(
                     InstructionResult::Revert
                 },
                 gas,
-                output: Bytes::copy_from_slice(e.to_string().as_bytes()),
+                // C++ returns no output when the precompile runs out of gas.
+                output: if e.is_oog() {
+                    Bytes::new()
+                } else {
+                    Bytes::copy_from_slice(e.to_string().as_bytes())
+                },
             })
         }
     }
@@ -949,7 +961,7 @@ fn reader_fallback_result(gas_limit: u64) -> InterpreterResult {
 /// Check that msg.value is zero (non-payable method guard).
 fn function_not_payable(call_value: &U256) -> Result<(), PrecompileHalt> {
     if !call_value.is_zero() {
-        return Err(PrecompileHalt::Other("value non-zero".into()));
+        return Err(PrecompileHalt::Other("value is nonzero".into()));
     }
     Ok(())
 }
@@ -1556,7 +1568,7 @@ mod tests {
         let result = run_staking_precompile(&mut ctx, &inputs).unwrap();
         let result = result.expect("should return Some for staking address");
         assert_eq!(result.result, InstructionResult::Revert);
-        assert_eq!(result.output, Bytes::from("value non-zero"));
+        assert_eq!(result.output, Bytes::from("value is nonzero"));
     }
 
     #[test]
@@ -1607,7 +1619,7 @@ mod tests {
             .expect("reader execution should succeed");
 
         assert_eq!(result.result, InstructionResult::Revert);
-        assert_eq!(result.output, Bytes::from("value non-zero"));
+        assert_eq!(result.output, Bytes::from("value is nonzero"));
     }
 
     #[test]
